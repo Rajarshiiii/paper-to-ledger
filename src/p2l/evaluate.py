@@ -6,7 +6,7 @@ from rapidfuzz import fuzz
 from p2l.normalise import norm_text
 from p2l.paths import RESULTS
 
-KEY_FIELDS = {"sroie": ["vendor_name", "invoice_date", "total"], "cord": ["subtotal", "total_tax", "total"]}
+KEY_FIELDS = {"sroie": ["vendor_name", "invoice_date", "total"], "cord": ["subtotal", "total_tax", "total"], "live": ["vendor_name", "invoice_date", "total"]}
 EXTRA_FIELDS = {"sroie": [], "cord": ["discount", "other_charges"]}
 ZERO_IF_MISSING = {"total_tax", "discount", "other_charges"}      # absent on the receipt = 0
 FIELD_ORDER = ["vendor_name", "invoice_date", "subtotal", "total_tax", "discount", "other_charges", "total"]

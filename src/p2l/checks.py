@@ -6,7 +6,7 @@ MIN_TOL = {"IN": 1.0, "ID": 100.0, "MY": 0.05}                    # currency-awa
 PROFILES = {"sroie": ["vendor_name", "invoice_date", "total"],     # mandatory fields by document type
             "cord": ["total"],
             "gst_invoice": ["vendor_name", "vendor_gstin", "invoice_number", "invoice_date", "total_tax", "total"],
-            "receipt_in": ["vendor_name", "invoice_date", "total"]}
+            "receipt_in": ["vendor_name", "invoice_date", "total"], "live": ["vendor_name", "invoice_date", "total"]}
 GSTIN_RE = re.compile(r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
 CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 CHECKS = ["mandatory_present", "total_reconciles", "lines_sum_match", "qty_x_price",
