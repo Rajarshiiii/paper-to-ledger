@@ -1,0 +1,9 @@
+check,applies to,catches (fails on wrong),false alarms (fails on correct)
+mandatory_present,200,12,1
+total_reconciles,63,4,1
+lines_sum_match,98,3,6
+qty_x_price,29,1,3
+total_ge_items,97,1,4
+date_sane,92,0,0
+total_positive,195,0,0
+gstin_valid,0,0,0

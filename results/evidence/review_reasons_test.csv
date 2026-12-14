@@ -1,0 +1,11 @@
+dial,reason,receipts,share
+5% ceiling dial,models disagree,115,0.24945770065075923
+5% ceiling dial,low confidence,174,0.3774403470715835
+5% ceiling dial,missing mandatory field,56,0.12147505422993492
+5% ceiling dial,total does not reconcile,7,0.015184381778741865
+5% ceiling dial,POSTED (no reason),193,0.41865509761388287
+cost-optimal dial,models disagree,115,0.24945770065075923
+cost-optimal dial,low confidence,423,0.9175704989154013
+cost-optimal dial,missing mandatory field,56,0.12147505422993492
+cost-optimal dial,total does not reconcile,7,0.015184381778741865
+cost-optimal dial,POSTED (no reason),16,0.03470715835140998

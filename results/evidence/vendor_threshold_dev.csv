@@ -1,0 +1,7 @@
+threshold,Document model,Second-opinion model
+no lookup,0.88,0.79
+0.5,0.82,0.79
+0.6,0.86,0.82
+0.7,0.9,0.83
+0.8,0.89,0.81
+0.9,0.88,0.8

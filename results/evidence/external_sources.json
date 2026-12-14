@@ -1,0 +1,68 @@
+[
+ {
+  "group": "India",
+  "claim": "~1.70 crore GST-registered taxpayers (Sept 2026); 3,053 crore invoice uploads processed by the GST system to date",
+  "source": "PIB, Ministry of Finance",
+  "url": "https://pib.gov.in/newsite/PrintRelease.aspx?relid=296091"
+ },
+ {
+  "group": "India",
+  "claim": "MSME registrations crossed 10 crore (30 Oct 2026); ~99% are micro enterprises",
+  "source": "PIB, Ministry of MSME; Udyam portal dashboard",
+  "url": "https://pib.gov.in/PressReleaseIframePage.aspx?PRID=2341216"
+ },
+ {
+  "group": "India",
+  "claim": "Mandatory B2B e-invoicing applies only above Rs 5 crore turnover (from 1 Aug 2023): small suppliers, receipts and expense bills still arrive on paper/PDF",
+  "source": "Lok Sabha answer, Ministry of Finance",
+  "url": "https://eparlib.sansad.in/bitstream/123456789/2503351/1/AU678.pdf"
+ },
+ {
+  "group": "India",
+  "claim": "Accounts Payable Executive salary in India: Rs 1.9-6 lakh per year (we use Rs 30,000/month)",
+  "source": "AmbitionBox",
+  "url": "https://ambitionbox.com/profile/accounts-payable-executive-salary"
+ },
+ {
+  "group": "India (derived)",
+  "claim": "APQC median of 12,000 invoices per AP employee per year x Indian salary => ~Rs 39 of AP labour per invoice (all AP tasks)",
+  "source": "APQC (via Tipalti) + AmbitionBox, our calculation",
+  "url": "https://tipalti.com/blog/ap-automation-roi-benchmark/"
+ },
+ {
+  "group": "Global",
+  "claim": "Average cost per invoice $9.40 (~Rs 892); best-in-class $2.78 (~Rs 264): a 3-4x gap",
+  "source": "Ardent Partners, AP Metrics that Matter 2025 (via Tungsten Automation)",
+  "url": "https://www.tungstenautomation.com/blog/ai-in-accounts-payable-metrics-that-matter"
+ },
+ {
+  "group": "Global",
+  "claim": "Best-in-class: $2.65 (~Rs 251) and 2.9 days per invoice; all others $12.42 (~Rs 1178) and 13.5 days; touchless 51% vs 29%",
+  "source": "Ardent Partners, State of ePayables 2025, 204 AP teams (via Ramp)",
+  "url": "https://ramp.com/blog/accounts-payable-metrics"
+ },
+ {
+  "group": "Prices",
+  "claim": "AWS Textract invoice API: $0.01/page (~Rs 0.95)",
+  "source": "AWS Textract pricing",
+  "url": "https://aws.amazon.com/textract/pricing/"
+ },
+ {
+  "group": "Prices",
+  "claim": "Azure prebuilt invoice model: ~$10 per 1,000 pages (~Rs 0.95/page)",
+  "source": "Microsoft Q&A, Azure Document Intelligence",
+  "url": "https://learn.microsoft.com/en-us/answers/a/12439288"
+ },
+ {
+  "group": "Prices",
+  "claim": "Gemini 3.5 Flash: $0.75 input / $4.50 output per 1M tokens",
+  "source": "Google AI pricing",
+  "url": "https://ai.google.dev/gemini-api/docs/pricing"
+ },
+ {
+  "group": "Prices",
+  "claim": "USD 1 = INR 94.85 (mid-market)",
+  "source": "Wise",
+  "url": "https://wise.com/in/currency-converter/usd-to-inr-rate"
+ }
+]

@@ -1,0 +1,5 @@
+error type,receipts
+field not found,11
+value misread (digit slip),7
+supplier name differs (OCR typo / brand vs legal name),3
+total does not reconcile,2

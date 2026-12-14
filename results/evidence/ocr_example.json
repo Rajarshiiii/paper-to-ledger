@@ -1,0 +1,9 @@
+{
+ "id": "cord_validation_002",
+ "image": "images/cord_validation_002.png",
+ "true": "20,000 20,000 1 S-Ovaltine 50% 1,818 PB1: 18,181 Subtotal: 20,000 Total: 100,000 Cash: CHANGE: 80,000 10% Tax Included",
+ "tesseract": "",
+ "doctr": "1 S-Ovaltine 20,000 20,000 PB1: 1,818 Subtotal: 18,181 20,000 Total: Cash: 100,000 CHANGE: 80,000 10% Tax Included 50%",
+ "recall_tesseract": 0.0,
+ "recall_doctr": 1.0
+}

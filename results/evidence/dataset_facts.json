@@ -1,0 +1,31 @@
+{
+ "receipts": 1987,
+ "splits": {
+  "calib": {
+   "cord": 150,
+   "sroie": 150
+  },
+  "dev": {
+   "cord": 100,
+   "sroie": 100
+  },
+  "test": {
+   "cord": 100,
+   "sroie": 361
+  },
+  "train": {
+   "cord": 650,
+   "sroie": 376
+  }
+ },
+ "median_words": {
+  "sroie": 109.0,
+  "cord": 20.0
+ },
+ "median_items_cord": 2.0,
+ "share_total_printed_2plus": {
+  "sroie": 0.6828774062816616,
+  "cord": 0.571
+ },
+ "distinct_vendors_sroie": 321
+}
