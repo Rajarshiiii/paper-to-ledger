@@ -120,9 +120,28 @@ def _is_company_word(w, ctoks):
     if not t or _is_regno(w): return False
     return any(a == b or (len(a) >= 3 and fuzz.ratio(a, b) >= 80) for a in t for b in ctoks)
 
+def _raw_box_lines(key):
+    """Original SROIE line file 'x1,y1,...,x4,y4,TEXT' (TEXT may itself contain commas). None if absent."""
+    for split in ("train", "test"):
+        f = RAW / "sroie_boxes" / split / "box" / f"{key}.txt"
+        if f.exists():
+            out = []
+            for l in f.read_text(encoding="utf-8", errors="replace").splitlines():
+                p = l.split(",", 8)                      # cut only the 8 coordinates; keep the text whole
+                if len(p) == 9 and p[8].strip():
+                    try: c = [int(float(v)) for v in p[:8]]
+                    except ValueError: continue
+                    out.append((p[8].strip(), [min(c[0::2]), min(c[1::2]), max(c[0::2]), max(c[1::2])]))
+            return out
+    return None
+
 def _sroie_doc(row, split):
     ent = row.entities
-    lines, lboxes = [str(w) for w in row.words], [[int(v) for v in b] for b in row.bboxes]
+    raw = _raw_box_lines(row.key)          # jsdnrs copy truncates text at commas -> prefer the original files
+    if raw:
+        lines, lboxes = [t for t, _ in raw], [b for _, b in raw]
+    else:
+        lines, lboxes = [str(w) for w in row.words], [[int(v) for v in b] for b in row.bboxes]
     words, boxes, tags, line_of, spans = [], [], [], [], []
     for li, (t, b) in enumerate(zip(lines, lboxes)):
         for w, wb, s, e in _split_line(t, b):
