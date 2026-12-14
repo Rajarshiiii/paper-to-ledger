@@ -1,0 +1,6 @@
+A,B,only A right,only B right,p_value
+layoutlmv3_vm,baseline_regex,281,20,4.243868294195386e-60
+bilstm_crf_vm,baseline_regex,242,29,5.147928367522357e-43
+layoutlmv3_vm,bilstm_crf_vm,60,12,8.055498526741105e-09
+layoutlmv3_vm,layoutlmv3,12,1,0.00341796875
+regex_doctr,baseline_regex,53,48,0.6908264239959597

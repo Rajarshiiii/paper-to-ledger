@@ -1,0 +1,5 @@
+system,@2% ceiling,@5% ceiling,@10% ceiling
+A baseline (rules only),"64.2% touchless (218/296 wrong = 73.6%, ≤77.8%)","64.2% touchless (218/296 wrong = 73.6%, ≤77.8%)","64.2% touchless (218/296 wrong = 73.6%, ≤77.8%)"
+B BiLSTM-CRF + VM,"15.2% touchless (0/70 wrong = 0.0%, ≤4.2%)","46.2% touchless (20/213 wrong = 9.4%, ≤13.4%)","49.7% touchless (25/229 wrong = 10.9%, ≤14.9%)"
+C LayoutLMv3 + VM,"16.1% touchless (2/74 wrong = 2.7%, ≤8.3%)","30.2% touchless (9/139 wrong = 6.5%, ≤11.0%)","65.9% touchless (29/304 wrong = 9.5%, ≤12.8%)"
+D LayoutLMv3 + VM + agreement,"14.5% touchless (1/67 wrong = 1.5%, ≤6.9%)","41.9% touchless (7/193 wrong = 3.6%, ≤6.7%)","65.7% touchless (19/303 wrong = 6.3%, ≤9.1%)"
