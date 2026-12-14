@@ -381,6 +381,11 @@ def c8_demo():
     chapter("Chapter 8 · Live demo", "Scan a bill", "The photo is processed on this laptop only, with no cloud service. Extracted fields go into a local demo ledger that is cleared after the session. Please avoid bills with personal details.")
     if not models_ready():
         st.info("The live demo runs on the presenter's laptop. The models (about 600 MB) are too large for this free hosting, so this online copy shows every other chapter."); return
+    url = st.text_input("Public link for phones (paste the tunnel address)", value=st.session_state.get("pub_url", ""))
+    if url:
+        import qrcode, io
+        st.session_state["pub_url"] = url; b = io.BytesIO(); qrcode.make(url).save(b)
+        st.columns([1, 3])[0].image(b.getvalue(), caption="Scan to open on your phone", width=190)
     c1, c2 = st.columns(2)
     locale = c1.selectbox("Bill from", ["IN", "MY", "ID"], format_func={"IN": "India (₹)", "MY": "Malaysia (RM)", "ID": "Indonesia (Rp)"}.get)
     dial = c2.slider("Confidence dial", 0.80, 1.0, DIAL5, 0.005, format="%.3f")
@@ -442,7 +447,7 @@ def c10_gov():
                                "Proving error rates as low as 2% needs larger audited samples", "The photo check learned from simulated damage",
                                "Labour minutes and error cost still need field measurement"], "burg")
     card(c[2], "Next steps", ["Build an Indian bill dataset from reviewer corrections", "Read the QR code on GST e-invoices for an exact, instant path",
-                              "Connect to the company's supplier master, keyed on GSTIN", "Post directly into Tally or SAP"], "grey")
+                              "Connect to the company's supplier master, keyed on GSTIN", "Post directly into Tally or SAP", "Indian pilot: 25 labelled Indian bills with measured keying time", "Test the photo check on real blurred, dark and glare shots", "Interviews with AP practitioners to replace cost assumptions"], "grey")
     quote("Post automatically only when sure, explain every bill that is not posted, and let the cost of an error set how cautious the system is.")
 
 def c11_evidence():
