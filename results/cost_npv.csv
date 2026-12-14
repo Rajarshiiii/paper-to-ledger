@@ -1,0 +1,6 @@
+,monthly saving (Rs),NPV 3y (Rs),payback (months)
+Regex baseline (review all),3567.9024518503866,-491625.8403373585,
+Ours @5% ceiling,46882.83047393675,824054.4476163934,13.0
+Ours @10% ceiling,-56942.8449352527,-2329624.9132197103,
+Buy: AWS Textract (same automation),51549.497140603366,1365803.3001287049,4.0
+Buy: Gemini API (same automation),58448.872140603395,1575370.1192648783,4.0
