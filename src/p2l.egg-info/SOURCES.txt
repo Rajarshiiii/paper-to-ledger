@@ -1,0 +1,8 @@
+README.md
+pyproject.toml
+src/p2l/__init__.py
+src/p2l/paths.py
+src/p2l.egg-info/PKG-INFO
+src/p2l.egg-info/SOURCES.txt
+src/p2l.egg-info/dependency_links.txt
+src/p2l.egg-info/top_level.txt
