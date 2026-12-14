@@ -21,3 +21,4 @@ python-dotenv
 jsonschema
 tqdm
 ipykernel
+ipywidgets
