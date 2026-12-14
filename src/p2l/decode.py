@@ -39,9 +39,11 @@ def _rows(idx, boxes, h):
     if cur: rows.append(cur)
     return [sorted(r, key=lambda i: boxes[i][0]) for r in rows]
 
-def decode(words, boxes, tags, locale, probs=None):
+def decode(words, boxes, tags, locale, probs=None, ocr_conf=None):
     probs = probs or [1.0] * len(words)
     conf = lambda ix: sum(probs[i] for i in ix) / len(ix)
+    weakest = lambda ix: (min(ocr_conf[i] for i in ix) / 100) if ocr_conf else None   # least certain OCR word
+    oc = {}
     hs = sorted(b[3] - b[1] for b in boxes) or [10]; h = max(hs[len(hs) // 2], 1)
     out, cf = {}, {}
 
@@ -52,8 +54,8 @@ def decode(words, boxes, tags, locale, probs=None):
             if v is None:
                 vals = [x for x in (_amount(words[i], locale) for i in sp) if x is not None]
                 v = vals[-1] if vals else None
-            if v is not None and (best is None or conf(sp) >= best[1]): best = (v, conf(sp))
-        out[f], cf[f] = (best if best else (None, None))
+            if v is not None and (best is None or conf(sp) >= best[1]): best = (v, conf(sp), weakest(sp))
+        out[f], cf[f], oc[f] = (best if best else (None, None, None))
     if out["discount"] is not None: out["discount"] = abs(out["discount"])
 
     vs = _spans(tags, "VENDOR")                          # vendor: top-most run (+ continuation lines)
@@ -62,15 +64,15 @@ def decode(words, boxes, tags, locale, probs=None):
         for sp in vs[1:]:
             if boxes[sp[0]][1] - max(boxes[i][3] for i in keep[-1]) <= 2 * h: keep.append(sp)
         ix = [i for sp in keep for i in sp]
-        out["vendor_name"], cf["vendor_name"] = " ".join(words[i] for i in ix), conf(ix)
+        out["vendor_name"], cf["vendor_name"], oc["vendor_name"] = " ".join(words[i] for i in ix), conf(ix), weakest(ix)
     else:
-        out["vendor_name"] = cf["vendor_name"] = None
+        out["vendor_name"] = cf["vendor_name"] = oc["vendor_name"] = None
 
-    out["invoice_date"] = cf["invoice_date"] = None       # date: most confident parsable span
+    out["invoice_date"] = cf["invoice_date"] = oc["invoice_date"] = None       # date: most confident parsable span
     for sp in sorted(_spans(tags, "DATE"), key=conf, reverse=True):
         d = next((x for x in (_safe(parse_date, c, locale) for c in
                   [" ".join(words[i] for i in sp)] + [words[i] for i in sp]) if x), None)
-        if d: out["invoice_date"], cf["invoice_date"] = d, conf(sp); break
+        if d: out["invoice_date"], cf["invoice_date"], oc["invoice_date"] = d, conf(sp), weakest(sp); break
 
     items, pend = [], {"names": [], "qty": None, "unit": None}   # line items: row by row
     for row in _rows([i for i, t in enumerate(tags) if t.startswith("ITEM_")], boxes, h):
@@ -88,5 +90,5 @@ def decode(words, boxes, tags, locale, probs=None):
     if pend["names"]:
         items.append({"description": " ".join(pend["names"]), "quantity": pend["qty"],
                       "unit_price": pend["unit"], "amount": None, "conf": None})
-    out["line_items"], out["_conf"] = items, cf
+    out["line_items"], out["_conf"], out["_ocr_conf"] = items, cf, oc
     return out
