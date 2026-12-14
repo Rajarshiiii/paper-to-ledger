@@ -95,15 +95,30 @@ def _split_line(text, box):
     return [(m.group(), [int(x0 + (x1 - x0) * m.start() / n), y0, int(x0 + (x1 - x0) * m.end() / n), y1],
              m.start(), m.end()) for m in re.finditer(r"\S+", text)]
 
+def _toks(s):
+    return re.findall(r"[A-Z0-9]+", str(s or "").upper())
+
+def _is_regno(w):
+    return any(x.isdigit() and len(x) >= 5 for x in _toks(w))
+
 def _vendor_lines(lines, company):
-    c = norm_text(company or "")
+    """Best window of 1-3 top lines containing the company name (extra text like reg. numbers allowed)."""
+    c = " ".join(_toks(company))
     if not c: return []
-    top, best = min(len(lines), 12), (0, [])
+    top, best = min(len(lines), 12), ((0, 0, 0), [])
     for i in range(top):
         for j in range(i, min(i + 3, top)):
-            r = fuzz.ratio(norm_text(" ".join(lines[i:j + 1])), c)
-            if r > best[0]: best = (r, list(range(i, j + 1)))
-    return best[1] if best[0] >= 80 else []
+            s = " ".join(_toks(" ".join(lines[i:j + 1])))
+            r = fuzz.ratio(s, c)
+            p = fuzz.partial_ratio(c, s) if len(s) >= len(c) else r
+            key = (round(max(r, p)), r, -(j - i))      # best score, then tightest match, then fewest lines
+            if key > best[0]: best = (key, list(range(i, j + 1)))
+    return best[1] if best[0][0] >= 80 else []
+
+def _is_company_word(w, ctoks):
+    t = _toks(w)
+    if not t or _is_regno(w): return False
+    return any(a == b or (len(a) >= 3 and fuzz.ratio(a, b) >= 80) for a in t for b in ctoks)
 
 def _sroie_doc(row, split):
     ent = row.entities
@@ -112,9 +127,10 @@ def _sroie_doc(row, split):
     for li, (t, b) in enumerate(zip(lines, lboxes)):
         for w, wb, s, e in _split_line(t, b):
             words.append(w); boxes.append(wb); tags.append("O"); line_of.append(li); spans.append((s, e))
-    vl = set(_vendor_lines(lines, ent.get("company")))
-    for k, li in enumerate(line_of):
-        if li in vl: tags[k] = "VENDOR"
+    vl, ctoks = set(_vendor_lines(lines, ent.get("company"))), _toks(ent.get("company"))
+    hit = [k for k, li in enumerate(line_of) if li in vl and _is_company_word(words[k], ctoks)]
+    for k in (range(hit[0], hit[-1] + 1) if hit else []):
+        if line_of[k] in vl and not _is_regno(words[k]): tags[k] = "VENDOR"
     d = (ent.get("date") or "").strip()
     if d:
         for li, t in enumerate(lines):
