@@ -1,5 +1,5 @@
 system,calib accuracy,AUROC,ECE,touchless @2% ceiling,touchless @5% ceiling,touchless @10% ceiling
 A baseline,0.20666666666666667,0.7661290322580645,0.043670642175005624,not achievable,not achievable,not achievable
-B BiLSTM-CRF + VM,0.75,0.9093925925925926,0.0519055998616405,not achievable,not achievable,not achievable
-C LayoutLMv3 + VM,0.8033333333333333,0.807546240945214,0.06934997131365792,not achievable,not achievable,not achievable
-D LayoutLMv3 + VM + agreement,0.8033333333333333,0.8334271045783811,0.04158237784478436,not achievable,not achievable,not achievable
+B BiLSTM-CRF + VM,0.75,0.9087407407407407,0.04296422633036806,not achievable,not achievable,not achievable
+C LayoutLMv3 + VM,0.8033333333333333,0.8170054152894015,0.0524049689245844,not achievable,not achievable,not achievable
+D LayoutLMv3 + VM + agreement,0.8033333333333333,0.8317040579506295,0.0611896768316192,not achievable,not achievable,not achievable

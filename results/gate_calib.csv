@@ -1,0 +1,5 @@
+system,calib accuracy,"@2%: touchless (err/posted, UB95)","@5%: touchless (err/posted, UB95)","@10%: touchless (err/posted, UB95)"
+A baseline,0.207,—,—,—
+B BiLSTM-CRF + VM,0.75,"21.3% (1/64, ≤7.2%)","54.0% (8/162, ≤8.7%)","57.7% (11/173, ≤10.3%)"
+C LayoutLMv3 + VM,0.803,"20.0% (1/60, ≤7.7%)","35.0% (3/105, ≤7.2%)","68.7% (20/206, ≤13.8%)"
+D LayoutLMv3 + VM + agreement,0.803,"19.7% (1/59, ≤7.8%)","48.7% (7/146, ≤8.8%)","78.0% (20/234, ≤12.2%)"
