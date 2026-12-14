@@ -43,8 +43,8 @@ def jload(path): return json.load(open(path))
 def cp_upper(e, n, alpha=0.05): return 1.0 if e >= n else float(beta.ppf(1 - alpha, e + 1, n - e))
 def chapter(kicker, title, lead):
     st.markdown(f'<div class="kicker">{kicker}</div><div class="h1">{title}</div><div class="lead">{lead}</div>', unsafe_allow_html=True)
-def kpi(col, value, label, source, tone=""):
-    col.markdown(f'<div class="card {tone}"><div class="kv {tone}">{value}</div><div class="kl">{label}</div><span class="src">Source: {source}</span></div>', unsafe_allow_html=True)
+def kpi(col, value, label, source, tone="", note=False):
+    col.markdown(f'<div class="card {tone}"><div class="kv {tone}">{value}</div><div class="kl">{label}</div><span class="src">{"" if note else "Source: "}{source}</span></div>', unsafe_allow_html=True)
 def card(col, title, items, tone=""):
     li = "".join(f"<li>{x}</li>" for x in items)
     col.markdown(f'<div class="card {tone}"><div class="ct">{title}</div><ul>{li}</ul></div>', unsafe_allow_html=True)
@@ -86,7 +86,7 @@ def posting_rows():
             if not m: continue
             c = float(re.findall(r"\d+", ceil)[0]) / 100
             rows.append({"System": nm[sysn[0]], "Agreed error ceiling": f"{c:.0%}", "Posted without review": float(m[1]) / 100,
-                         "Errors among posted": float(m[4]) / 100, "Within ceiling": "Yes" if float(m[4]) / 100 <= c else "No"})
+                         "Errors among posted": float(m[4]) / 100, "95% upper bound on errors": float(m[5]) / 100, "Observed within ceiling": "Yes" if float(m[4]) / 100 <= c else "No"})
     return pd.DataFrame(rows)
 
 # ---------- chapters ----------
@@ -95,26 +95,26 @@ def c0_overview():
     st.markdown(f'<div class="h1" style="font-size:3rem">Paper to Ledger</div>', unsafe_allow_html=True)
     st.markdown('<div class="lead" style="font-size:1.35rem">Reading supplier bills of any layout, and posting them to the books only when we are sure they are right.</div>', unsafe_allow_html=True)
     e = ext_table(); base, ours = e.iloc[0], e.loc["5 LayoutLMv3 + vendor master"]
-    r = nearest(dial_table(), DIAL5); best = dial_table()["Rs/invoice"].min(); man = man_cost()
+    r = nearest(dial_table(), DIAL5); best = nearest(dial_table(), float(TRUST["economic_dial"]))["Rs/invoice"]; man = man_cost()
     k = st.columns(4)
     kpi(k[0], f"{base['doc accuracy']:.0%} → {ours['doc accuracy']:.0%}", "bills with every key field right, today's method vs ours", "held-back test set, 461 bills (nb 10)")
     kpi(k[1], f"0% → {ours['line-item F1']:.0%}", "line items captured (F1 score)", "held-back test set, 100 itemised bills (nb 10)")
     kpi(k[2], f"{r.touchless:.0%}", f"of bills posted without review, with {r.err_posted:.1%} errors, under a 5% error ceiling", "held-back test set (nb 10, 11)")
-    kpi(k[3], f"₹{man:.0f} → ₹{best:.0f}", f"cost per bill against manual keying ({best / man - 1:.0%})", "cost model with stated assumptions (nb 11)")
+    kpi(k[3], f"₹{man:.0f} → ₹{best:.0f}", f"cost per bill against manual keying ({best / man - 1:.0%}), at the setting chosen on calibration data", "cost model with stated assumptions (nb 11)")
     gap(); c = st.columns(3)
-    card(c[0], "The brief", ["Extract supplier, date, line items, tax and total from bills of any layout",
+    card(c[0], "Objective and requirements", ["Extract supplier, date, line items, tax and total from bills of any layout",
                               "Post only the bills we are confident about; send the rest to a person",
                               "Judge it on cost per bill and on the share posted untouched at an agreed error rate",
                               "Beat the usual method: keyword rules applied to OCR text"])
-    card(c[1], "What we built", ["A photo check that rejects blurred or dark images (CNN)",
-                                  "OCR that reads phone photos as well as scans (CNN + RNN)",
-                                  "A model that works out which number is what (deep neural network), checked by a second, independent model (RNN)",
+    card(c[1], "What we built", ["A fine-tuned photo check that rejects blurred or dark images (CNN)",
+                                  "A pretrained deep-learning OCR that reads phone photos as well as scans (CNN + RNN)",
+                                  "A fine-tuned model that works out which number is what (deep neural network), checked by a second model we built from scratch (RNN)",
                                   "Accounting checks and a supplier-list lookup",
                                   "A transparent rule that decides: post, review, or retake"])
     card(c[2], "How we tested it", ["1,987 real receipts from two public datasets",
-                                     "Models trained on 1,026 bills, tuned on 500 others",
+                                     "Models trained on 1,026 bills and tuned on 200 others; the posting threshold set on a further 300",
                                      "Final judgement on 461 bills kept aside until every choice was frozen",
-                                     "Every figure on screen names the notebook that produced it"], "grey")
+                                     "Scored against the datasets' official answers", "Every figure on screen names the notebook that produced it"], "grey")
     gap()
     st.markdown("**Order of this presentation:** why it matters in India · why it is hard · why today's method falls short · our approach · how each stage works · results on unseen bills · economics · live demo · governance")
 
@@ -129,10 +129,10 @@ def c1_why():
     gap(); c = st.columns(2)
     card(c[0], "Where the paper comes from", ["Suppliers below the e-invoicing threshold", "Restaurant, fuel, travel and hotel receipts in expense claims",
                                               "Utility, rent and service bills", "Branches and site offices sending photographed bills"])
-    card(c[1], "What it costs to key them by hand", [f"About <b>₹{man:.0f} per bill</b> for data entry alone (4 minutes of an AP executive at ₹30,000 a month, plus a 1% keying error rate)",
-                                                    "About <b>₹39 per bill</b> of total AP staff cost, as an independent cross-check (APQC productivity benchmark × Indian salaries)",
+    card(c[1], "What it costs to key them by hand", [f"About <b>₹{man:.0f} per bill</b> for data entry alone, our estimate (salary sourced; 4 minutes per bill, 1% errors and ₹500 per error are our assumptions)",
+                                                    "About <b>₹39 per bill</b> of total AP staff cost, as a cross-check (APQC: 12,000 bills per AP employee a year, at the same Indian salary)",
                                                     f"About <b>₹{man * a['invoices_per_month'] / 1e5:.1f} lakh a month</b> in keying for a firm handling {a['invoices_per_month']:,} bills"])
-    quote("Internationally, the best AP teams spend about a quarter of what an average team spends per invoice. Capturing bills automatically is the first step.")
+    quote("Internationally, the best AP teams spend roughly a quarter to a third of what an average team spends per invoice. Capturing bills automatically is the first step.")
     st.caption("Ardent Partners 2025: average about ₹890 and best-in-class about ₹265 per invoice. These are US, fully loaded, end-to-end AP figures, so not comparable with our data-entry-only rupee figures; shown only for the size of the gap.")
     with st.expander("Sources"):
         for s in ext:
@@ -144,9 +144,9 @@ def c2_hard():
     f = jload(EVD / "dataset_facts.json")
     k = st.columns(4)
     kpi(k[0], f"{f['receipts']:,}", "real bills studied: Malaysian scans and Indonesian phone photos", "public datasets SROIE and CORD (nb 00–02)")
-    kpi(k[1], f"{f['distinct_vendors_sroie']}", "different suppliers, and so layouts, in one dataset alone", "SROIE (nb 13)")
+    kpi(k[1], f"{f['distinct_vendors_sroie']}", "distinct supplier names, and so layouts, in one dataset alone", "SROIE (nb 13)")
     kpi(k[2], f"{f['share_total_printed_2plus']['sroie']:.0%}", "of bills print the total amount two or more times", "SROIE (nb 13)")
-    kpi(k[3], f"{int(f['median_words']['sroie'])}", "separate pieces of text on a typical bill", "SROIE median (nb 13)")
+    kpi(k[3], f"{int(f['median_words']['sroie'])}", "words on a typical bill", "SROIE median (nb 13)")
     gap(); cols = st.columns(6)
     for i, c in enumerate(cols): c.image(str(AS / f"gallery_{i}.jpg"))
     st.caption("Six bills from the held-back test set: scans and phone photos, short and long.")
@@ -156,6 +156,7 @@ def c2_hard():
     c2.markdown(f"**What the bill says**  \n`{o['true']}`")
     c2.markdown(f"**Standard OCR** ({o['recall_tesseract']:.0%} of words right)  \n`{o['tesseract'] or '(nothing usable)'}`")
     c2.markdown(f"**Our deep-learning OCR** ({o['recall_doctr']:.0%} of words right)  \n`{o['doctr']}`")
+    st.caption("This photo shows the largest difference among development photos. On average, standard OCR reads 41% of words on photos and ours 91%.")
     hood("- **Data:** SROIE (ICDAR 2019; 987 Malaysian receipts; supplier, date, total) and CORD v2 (1,000 Indonesian receipt photos with line items). Fixed splits, seed 2026: train 1,026 · dev 200 · calib 300 · held-back test 461.\n"
          "- **A data problem we found and fixed:** the public SROIE copy cut each text line at its first comma (5% of lines, 6.7% of characters lost). We rebuilt it from the original competition files.\n"
          "- **Labels:** SROIE answers were located on the page by fuzzy matching (supplier 985/987, date 979, total 986), then transferred to the OCR words (93–100% coverage).\n"
@@ -167,7 +168,7 @@ def c3_today():
     e = ext_table(); post = posting_rows(); b = post[post.System == "Today's keyword rules"].iloc[0]
     k = st.columns(3)
     kpi(k[0], f"{e.iloc[0]['doc accuracy']:.1%}", "of bills with every key field right", "held-back test set, 461 bills (nb 10)", "burg")
-    kpi(k[1], f"{b['Errors among posted']:.0%}", "of the bills its own rules would accept are still wrong, so none can be posted automatically", "held-back test set (nb 10)", "burg")
+    kpi(k[1], f"{b['Errors among posted']:.0%}", "of bills that pass basic checks (required fields found, totals add up) are still wrong, so none can safely be posted automatically", "held-back test set (nb 10)", "burg")
     kpi(k[2], f"{e.iloc[1]['doc accuracy']:.1%}", "with our much better OCR underneath: no meaningful change (p = 0.69)", "held-back test set, McNemar test (nb 10)", "grey")
     quote("Reading the text is not the main problem. Knowing which number means what is.")
     fo = csv(EVD / "field_outcomes_test.csv"); fo["Field"] = fo.field.map(FIELD) + " (" + fo.source + ")"
@@ -179,7 +180,7 @@ def c3_today():
     st.markdown("**Examples where the rules went wrong** (held-back test set):")
     bf = csv(EVD / "baseline_failures_test.csv"); bf["field"] = bf.field.map(FIELD)
     st.dataframe(bf.rename(columns={"receipt": "Bill", "field": "Field", "rule-based read": "Keyword rules read", "truth": "Actual", "our pipeline": "Our pipeline read"}), hide_index=True)
-    hood("Baseline exactly as specified in the brief: regular expressions over raw Tesseract 5 OCR. Supplier = first mostly-letters line; date = first date pattern; "
+    hood("Baseline exactly as specified in the project requirements: regular expressions over raw Tesseract 5 OCR. Supplier = first mostly-letters line; date = first date pattern; "
          "total = search from the bottom for 'grand/rounded/nett total … total' (never subtotal), else the largest amount; no line items. "
          "With docTR OCR instead: 18.9% → 20.0%, exact McNemar p = 0.69 (53 vs 48 discordant bills).")
 
@@ -187,9 +188,9 @@ def c4_idea():
     chapter("Chapter 4 · Our approach", "Post a bill only when we are sure. Pre-fill the rest for a person to check.",
             "Each bill ends in one of three outcomes, and each decision comes with a reason that a clerk or an auditor can read.")
     k = st.columns(3)
-    kpi(k[0], "Post", "Confident enough: goes straight to the ledger", "no human time")
-    kpi(k[1], "Review", "A clerk checks fields that are already filled in, and sees why it was flagged", "about 1 minute instead of 4", "grey")
-    kpi(k[2], "Retake", "The photo is too blurred, dark or washed out to trust", "a few seconds, instead of a wrong entry", "burg")
+    kpi(k[0], "Post", "Confident enough: goes straight to the ledger", "no human time needed", note=True)
+    kpi(k[1], "Review", "A clerk checks fields that are already filled in, and sees why it was flagged", "about 1 minute instead of 4 (our assumption)", "grey", note=True)
+    kpi(k[2], "Retake", "The photo is too blurred, dark or washed out to trust", "a few seconds, instead of a wrong entry", "burg", note=True)
     gap()
     st.graphviz_chart("""digraph { rankdir=LR; bgcolor="transparent"; node [shape=box, style="filled", fillcolor="#f5f6f8", color="#1f3a5f", fontname="Times-Roman", fontsize=13, margin="0.2,0.12"]; edge [color="#6b7280"];
      photo [label="Bill photo\\nor scan", fillcolor="#ffffff"];
@@ -203,12 +204,12 @@ def c4_idea():
     vt = csv(EVD / "vendor_threshold_dev.csv"); vt["threshold"] = vt["threshold"].astype(str); vt = vt.set_index("threshold")
     st.dataframe(pd.DataFrame([
         ["1. Photo check", "CNN", "Stops unusable photos before they turn into wrong entries", f"{q.test_accuracy:.1%} of photos classified correctly; {q.false_rejection:.1%} of good photos wrongly rejected"],
-        ["2. Text reading", "CNN + RNN", "Reads each word and where it sits on the page", f"{o['docTR word recall'].mean():.0%} of words read correctly, against {o['Tesseract word recall'].mean():.0%} for standard OCR"],
-        ["3. Document understanding model", "Deep neural network", "Works out which words are the supplier, date, tax, total and line items", f"{e.loc['5 LayoutLMv3 + vendor master', 'doc accuracy']:.0%} of unseen bills fully right"],
-        ["3. Second-opinion model", "RNN", "Reads the same bill independently; disagreement is a warning", f"{e.loc['3 BiLSTM-CRF + vendor master', 'doc accuracy']:.0%} fully right on its own"],
-        ["4. Accounting checks", "Rules", "Flags missing fields and totals that don't add up", f"caught {int(hard['catches (fails on wrong)'].sum())} wrong bills, with {int(hard['false alarms (fails on correct)'].sum())} false alarms, among 200 development bills"],
-        ["4. Supplier lookup", "Retrieval", "Matches a misspelt supplier name to the approved supplier list", f"supplier accuracy {vt.loc['no lookup', 'Document model']:.0%} → {vt.loc['0.7', 'Document model']:.0%}"],
-        ["5. Decision rule", "Statistics", "Posts only when both models agree and confidence clears the dial", "the only design that held its error ceiling on unseen bills (chapter 6)"]],
+        ["2. Text reading", "CNN + RNN", "Reads each word and where it sits on the page", f"{o['docTR word recall'].mean():.0%} of words read correctly, against {o['Tesseract word recall'].mean():.0%} for standard OCR (average of scans and photos, development set)"],
+        ["3. Document understanding model", "Deep neural network", "Works out which words are the supplier, date, tax, total and line items", f"{e.loc['5 LayoutLMv3 + vendor master', 'doc accuracy']:.0%} of unseen bills fully right (with supplier lookup)"],
+        ["3. Second-opinion model", "RNN", "Reads the same bill independently; disagreement is a warning", f"{e.loc['3 BiLSTM-CRF + vendor master', 'doc accuracy']:.0%} fully right on its own (with supplier lookup)"],
+        ["4. Accounting checks", "Rules", "Flags missing fields and totals that don't add up", f"'required fields' caught {int(hard.loc['mandatory_present', 'catches (fails on wrong)'])} wrong bills ({int(hard.loc['mandatory_present', 'false alarms (fails on correct)'])} false alarm); 'totals add up' caught {int(hard.loc['total_reconciles', 'catches (fails on wrong)'])} ({int(hard.loc['total_reconciles', 'false alarms (fails on correct)'])} false alarm), on 200 development bills"],
+        ["4. Supplier lookup", "Retrieval", "Matches a misspelt supplier name to the approved supplier list", f"supplier accuracy {vt.loc['no lookup', 'Document model']:.0%} → {vt.loc['0.7', 'Document model']:.0%} (development set)"],
+        ["5. Decision rule", "Statistics", "Posts only when both models agree and confidence clears the dial", "the only design whose observed errors stayed within every ceiling on unseen bills (chapter 6)"]],
         columns=["Stage", "Technique", "What it does", "Evidence"]), hide_index=True)
     st.caption("There is no generative AI in the pipeline. The second-opinion model provides the independent check, at no cost per bill, without internet, and without data leaving the company.")
 
@@ -237,9 +238,9 @@ def c5_how():
         c1.image(str(AS / "tagged_0.jpg"), caption="What the model learns: each coloured box is a labelled field")
         c2.image(str(AS / "tagged_1.jpg"), caption="Line items: names, quantities and amounts")
         k = st.columns(3)
-        kpi(k[0], f"{e.loc['5 LayoutLMv3 + vendor master', 'doc accuracy']:.1%}", "document model: bills fully right", "held-back test set (nb 10)")
-        kpi(k[1], f"{e.loc['3 BiLSTM-CRF + vendor master', 'doc accuracy']:.1%}", "second-opinion model: bills fully right", "held-back test set (nb 10)", "grey")
-        kpi(k[2], f"{e.loc['Ceiling: true tags on docTR words', 'doc accuracy']:.1%}", "the most any model could reach with this OCR; the remaining gap is mostly reading errors", "held-back test set (nb 10)", "grey")
+        kpi(k[0], f"{e.loc['5 LayoutLMv3 + vendor master', 'doc accuracy']:.1%}", "document model (with supplier lookup): bills fully right", "held-back test set (nb 10)")
+        kpi(k[1], f"{e.loc['3 BiLSTM-CRF + vendor master', 'doc accuracy']:.1%}", "second-opinion model (with supplier lookup): bills fully right", "held-back test set (nb 10)", "grey")
+        kpi(k[2], f"{e.loc['Ceiling: true tags on docTR words', 'doc accuracy']:.1%}", "approximate upper limit with this OCR (correct labels applied to OCR words)", "held-back test set (nb 10)", "grey")
         c = st.columns(2)
         b = csv(RESULTS / "bilstm_training_log.csv")
         c[0].plotly_chart(px.line(b, x="epoch", y=["train_loss", "dev_loss"], title="Second-opinion model: stops improving after epoch 7", height=300).update_layout(legend_title=""))
@@ -248,7 +249,7 @@ def c5_how():
         f.update_layout(title="Document model: best at epoch 3", height=300, xaxis_title="epoch"); c[1].plotly_chart(f)
         hood("- **Document model:** LayoutLMv3-base (Microsoft; a transformer over text, 2-D position and image patches), fine-tuned on a Colab T4 GPU for 10 epochs, keeping epoch 3 (lowest development loss). Long bills are split into overlapping 500-token windows. Licence CC BY-NC-SA, fine for coursework.\n"
              "- **Second opinion:** BiLSTM-CRF written from scratch (word embeddings + character CNN + 13 layout features → two-layer bidirectional LSTM → CRF with Viterbi decoding), 1.09M parameters, keeping epoch 7.\n"
-             "- Both were trained on OCR output (what they see in use) plus clean text. A shared decoder turns word labels into fields; given the true labels it scores 99.5%.")
+             "- Both were trained on OCR output (what they see in use) plus clean text. A shared decoder turns word labels into fields; given the correct labels on clean text it scores 99.5% (development set).")
     with t[3]:
         ch = csv(EVD / "checks_evidence_dev.csv"); ch["check"] = ch.check.map(CHECKNAME)
         st.markdown("These are the checks an accounts clerk makes by eye. Two of them are strong evidence of an error; the others raise too many false alarms and are used only lightly.")
@@ -268,11 +269,12 @@ def c5_how():
         kpi(k[1], f"{d_.accuracy:.0%}", f"when they disagree ({int(d_.receipts)} bills)", "held-back test set (nb 13)", "burg")
         df = dial_table()
         dial = st.slider("Confidence dial (higher is stricter)", float(df.dial.min()), 1.0, DIAL5, 0.001, format="%.3f")
+        st.caption("Starts at the setting chosen on calibration data for a 5% ceiling. Moving it only explores the test results; nothing is re-tuned.")
         r = nearest(df, dial); n = int(round(r.touchless * N_TEST)); e_ = int(round(r.err_posted * n))
         k = st.columns(4)
         kpi(k[0], f"{r.touchless:.0%}", f"posted without review ({n} of {N_TEST})", "held-back test set")
         kpi(k[1], f"{(e_ / n if n else 0):.1%}", f"errors among posted bills ({e_})", "held-back test set", "grey")
-        kpi(k[2], f"at most {cp_upper(e_, n):.1%}" if n else "—", "true error rate, with 95% confidence", "statistical bound", "grey")
+        kpi(k[2], f"at most {cp_upper(e_, n):.1%}" if n else "—", "true error rate, with 95% confidence", "one-sided Clopper-Pearson bound, held-back test set", "grey")
         kpi(k[3], f"{r.acc_reviewed:.0%}", "of bills sent for review are already fully filled in correctly", "held-back test set", "grey")
         s = df.sort_values("touchless")
         f = go.Figure([go.Scatter(x=s.touchless, y=s.err_posted, name="our pipeline", line=dict(color=NAVY, width=3)),
@@ -295,6 +297,7 @@ def c6_results():
                            error_x=dict(type="data", symmetric=False, array=e.hi - e["doc accuracy"], arrayminus=e["doc accuracy"] - e.lo, color="#6b7280")))
     fig.update_layout(title="Bills with every key field right (lines show the 95% plausible range)", xaxis_tickformat=".0%", xaxis_range=[0, 1],
                       yaxis={"categoryorder": "array", "categoryarray": lab[::-1]}, height=420); st.plotly_chart(fig)
+    st.caption("Fully right = supplier, date and total for the Malaysian bills; subtotal, tax and total for the Indonesian bills (their supplier and date are blurred for privacy). Scored against each dataset's official answers.")
     sig = csv(RESULTS / "final_test_significance.csv"); s1, s2 = sig.iloc[0], sig.iloc[2]
     k = st.columns(3)
     kpi(k[0], f"{int(s1['only A right'])} vs {int(s1['only B right'])}", "bills only our pipeline got right, against bills only the keyword rules got right", "significant, p < 0.0001 (McNemar)")
@@ -303,8 +306,9 @@ def c6_results():
         "gap to the upper limit set by OCR: most remaining errors come from reading, not from understanding", "held-back test set (nb 10)", "grey")
     gap(); st.markdown("**Can it be trusted to post on its own?** The dial was set on separate data, then checked on these bills:")
     pr = posting_rows(); pr = pr[pr.System != "Today's keyword rules"]
-    st.dataframe(pr.style.format({"Posted without review": "{:.0%}", "Errors among posted": "{:.1%}"}), hide_index=True)
-    quote("On their own, both models drifted above the agreed error ceiling on new bills. Requiring the two to agree is what kept the promise.")
+    st.dataframe(pr.style.format({"Posted without review": "{:.0%}", "Errors among posted": "{:.1%}", "95% upper bound on errors": "{:.1%}"}), hide_index=True)
+    quote("On their own, each model went above the agreed ceiling at one or more settings on new bills. Requiring the two to agree kept observed errors within every ceiling.")
+    st.caption("Honest note: with 461 test bills, the 95% upper bound is below the ceiling only at 10% (9.1%). At 2% and 5% the observed errors are within the ceiling, but proving it statistically needs more audited bills.")
     tx = csv(EVD / "error_taxonomy_dev.csv")
     st.plotly_chart(px.bar(tx, x="receipts", y="error type", orientation="h", title="What still goes wrong when both models agree (development bills)", height=280).update_layout(yaxis_title="", xaxis_title="bills"))
     hood("Significance: exact McNemar test on paired bill-level outcomes. Plausible ranges: 2,000-sample bootstrap. 'Fully right' means supplier, date and total (Malaysian bills) or subtotal, tax and total (Indonesian bills), with amounts within 0.01 and names at least 90% similar.")
@@ -321,16 +325,18 @@ def c7_econ():
     a["human_error_rate"] = c[2].slider("Manual keying error rate", 0.0, 0.05, float(a["human_error_rate"]), 0.005)
     cc, df = cost.compute_costs(a), dial_table().copy()
     df["Rs"] = [cost.per_invoice(a, r.touchless, r.err_posted, r.acc_reviewed, cc["own"], a["own_fixed_monthly"], a["own_one_time"])["total"] for r in df.itertuples()]
-    best = df.loc[df.Rs.idxmin()]; man = man_cost(a)
+    cal = csv(RESULTS / "cost_vs_dial_calib.csv")
+    cal["Rs"] = [cost.per_invoice(a, r.touchless, r.err_posted, r.acc_reviewed, cc["own"], a["own_fixed_monthly"], a["own_one_time"])["total"] for r in cal.itertuples()]
+    best = nearest(df, float(cal.loc[cal.Rs.idxmin(), "dial"])); man = man_cost(a)
     base_acc = csv(EV / "baseline_regex_test_perdoc.csv").doc_correct.mean()
     reg = cost.per_invoice(a, 0, 0, base_acc, cc["own"], a["own_fixed_monthly"], a["own_one_time"])["total"]
     buy = lambda k_: cost.per_invoice(a, best.touchless, best.err_posted, best.acc_reviewed, cc[k_], a["buy_fixed_monthly"], a["buy_one_time"])["total"]
     npv = cost.npv_vs_manual(a, best.Rs, man, a["own_one_time"]); be_err = a["review_minutes"] * cost.rs_per_minute(a) / a["cost_per_error"]
     k = st.columns(4)
     kpi(k[0], f"₹{man:.2f}", "manual keying, per bill", "cost model", "grey")
-    kpi(k[1], f"₹{best.Rs:.2f}", f"our pipeline at its cheapest setting ({best.Rs / man - 1:.0%})", "test-set automation levels", "" if best.Rs < man else "burg")
-    kpi(k[2], f"₹{npv['NPV 3y (Rs)'] / 1e5:.1f} lakh", f"3-year net present value against manual keying; payback in {npv['payback (months)'] or '—'} months", "12% discount rate")
-    kpi(k[3], f"{be_err:.1%}", "auto-posting pays only for bills whose error risk is below this (review cost ÷ error cost)", "break-even rule", "grey")
+    kpi(k[1], f"₹{best.Rs:.2f}", f"our pipeline at its cheapest setting, chosen on calibration data ({best.Rs / man - 1:.0%})", "held-back test set (nb 11)", "" if best.Rs < man else "burg")
+    kpi(k[2], f"₹{npv['NPV 3y (Rs)'] / 1e5:.1f} lakh", f"3-year net present value against manual keying; payback in {npv['payback (months)'] or '—'} months", "cost model, 12% discount rate (nb 11)")
+    kpi(k[3], f"{be_err:.1%}", "auto-posting pays only for bills whose error risk is below this (review cost ÷ error cost)", "cost model (nb 11)", "grey")
     opts = {"Manual keying": man, "Keyword rules (everything reviewed)": reg, f"Our pipeline ({best.touchless:.0%} posted, rest pre-filled)": best.Rs,
             "Buy: AWS Textract, same automation": buy("textract"), "Buy: Google Gemini API, same automation": buy("gemini")}
     c1, c2 = st.columns(2)
@@ -346,9 +352,9 @@ def c7_econ():
     own_fix = a["own_fixed_monthly"] + a["own_one_time"] / a["horizon_months"]; buy_fix = a["buy_fixed_monthly"] + a["buy_one_time"] / a["horizon_months"]
     quote("Most of the saving comes from pre-filling: one minute to check instead of four to type. Posting without review adds value only where the error risk is below the break-even line.")
     c = st.columns(2)
-    card(c[0], "Build or buy?", [f"Our machine cost is ₹{cc['own']:.3f} per bill; a pay-per-page service is about ₹{cc['textract']:.2f}",
+    card(c[0], "Build or buy?", [f"Our machine cost is an estimated ₹{cc['own']:.3f} per bill (3 seconds on a ₹20/hour cloud server); a pay-per-page service is about ₹{cc['textract']:.2f}",
                                   f"Building pays off above roughly {(own_fix - buy_fix) / (cc['textract'] - cc['own']):,.0f} bills a month",
-                                  "Building also keeps data within the company and avoids lock-in to one vendor"])
+                                  "Building also keeps data within the company and avoids lock-in to one vendor", "The buy bars generously assume the service matches our automation level"])
     card(c[1], "Which assumptions matter most", ["Minutes to key a bill and the AP salary move the answer most (sensitivity analysis, nb 11)",
                                                   "Next: a stopwatch study of manual keying and two or three interviews with AP practitioners",
                                                   "Salaries and API prices are sourced; minutes and error cost are our assumptions"], "grey")
@@ -423,8 +429,8 @@ def c9_ledger():
         con = db(); df = pd.read_sql("SELECT * FROM ledger ORDER BY ts DESC", con); con.close()
         if df.empty: st.info("No scans yet. Open the live demo on a phone."); return
         k = st.columns(4)
-        kpi(k[0], f"{len(df)}", "bills scanned", "live"); kpi(k[1], f"{(df.decision == 'POST').mean():.0%}", "posted without review", "live")
-        kpi(k[2], f"{(df.decision == 'REVIEW').mean():.0%}", "sent for review, pre-filled", "live", "grey"); kpi(k[3], f"{df.seconds.median():.1f} s", "median time per bill", "live", "grey")
+        kpi(k[0], f"{len(df)}", "bills scanned", "this session", note=True); kpi(k[1], f"{(df.decision == 'POST').mean():.0%}", "posted without review", "this session", note=True)
+        kpi(k[2], f"{(df.decision == 'REVIEW').mean():.0%}", "sent for review, pre-filled", "this session", "grey", note=True); kpi(k[3], f"{df.seconds.median():.1f} s", "median time per bill", "this session", "grey", note=True)
         df["time"] = pd.to_datetime(df.ts, unit="s", utc=True).dt.tz_convert("Asia/Kolkata").dt.strftime("%H:%M:%S")
         st.dataframe(df[["time", "decision", "vendor", "date", "total", "tax", "items", "quality", "seconds", "reasons"]], hide_index=True)
     live()
@@ -434,11 +440,11 @@ def c9_ledger():
 def c10_gov():
     chapter("Chapter 10 · Governance, limitations and next steps", "How a finance team would run this safely", "Deciding what to automate is a control decision as much as a technical one.")
     c = st.columns(3)
-    card(c[0], "Controls", ["Every decision is logged: model version, dial setting, signals, reason and reviewer", "Bills above a set value are always reviewed",
+    card(c[0], "Controls (proposed)", ["Every decision is logged: model version, dial setting, signals, reason and reviewer", "Bills above a set value are always reviewed",
                             "Duplicate check on supplier, bill number and amount", "Posting and payment approval stay with different people"])
-    card(c[1], "Data protection (DPDP Act, 2023)", ["All processing on the company's own machines; no external AI service", "Bill images used only for this purpose, with consent where personal data is involved",
+    card(c[1], "Data protection under the DPDP Act, 2023 (proposed)", ["All processing on the company's own machines; no external AI service", "Bill images used only for this purpose, with consent where personal data is involved",
                                                     "Images deleted after posting; fields kept as accounting law requires"])
-    card(c[2], "Rollout", ["Four weeks in shadow mode: the system predicts, people still post", "Then automatic posting for low-value bills only",
+    card(c[2], "Rollout (proposed)", ["Four weeks in shadow mode: the system predicts, people still post", "Then automatic posting for low-value bills only",
                            "Widen only while audited errors stay under the ceiling", "A weekly sample of posted bills is audited; the dial is reviewed every quarter"])
     gap(); c = st.columns(3)
     card(c[0], "People", ["AP executives move from typing to checking and resolving exceptions", "The team's measure changes from bills keyed to exceptions resolved",
@@ -453,7 +459,7 @@ def c10_gov():
 def c11_evidence():
     chapter("Appendix · Evidence", "Where every number comes from", "All code and outputs are in the project repository, notebooks 00 to 13.")
     st.dataframe(pd.DataFrame([
-        ["Data, splits, label coverage, the SROIE comma fix", "00–02, 05", "data/processed/docs.jsonl · results/projection_coverage.csv"],
+        ["Data, splits, label coverage, the SROIE comma fix", "00–02, 05", "rebuilt by notebooks 00–02 (raw data not uploaded) · results/projection_coverage.csv"],
         ["Keyword-rule baseline", "03", "results/eval/baseline_regex_*"], ["OCR comparison", "04", "results/ocr_comparison_dev.csv"],
         ["Upper limits and decoder check", "05", "results/eval/ceiling_*"], ["Document model training", "06 (Colab GPU)", "results/layoutlmv3_training_log.json"],
         ["Second-opinion model training", "07", "results/bilstm_training_log.csv"], ["Predictions on development, calibration and test sets", "08", "results/preds/*.json"],
