@@ -1,0 +1,5 @@
+true,blurry,dark,glare,good
+blurry,460,0,0,1
+dark,0,461,0,0
+glare,0,0,457,4
+good,2,0,4,455
