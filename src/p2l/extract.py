@@ -1,10 +1,16 @@
-"""Extractors behind one interface: extract(image, words, boxes, W, H, locale) -> (fields, word_tags, word_conf).
+"""Extractors behind one interface: extract(image, words, boxes, W, H, locale) -> (fields, {words, boxes, tags, conf} in reading order).
 words/boxes are OCR output in pixels; W, H = image size."""
 import json, time
 from tqdm.auto import tqdm
 from PIL import Image
 from p2l.decode import decode
 from p2l.paths import PROC
+from p2l.prep import _reading_order
+
+def _ordered(words, boxes):
+    """docTR returns words block by block; the models were trained on top-to-bottom, left-to-right order."""
+    o = _reading_order(boxes)
+    return [words[i] for i in o], [boxes[i] for i in o]
 
 class LayoutLMv3Extractor:
     name = "layoutlmv3"
@@ -17,10 +23,11 @@ class LayoutLMv3Extractor:
         self.model = LayoutLMv3ForTokenClassification.from_pretrained(HF_MODEL).to(self.device).eval()
     def extract(self, image, words, boxes, W, H, locale):
         from p2l.layoutlm import predict, norm_boxes
+        words, boxes = _ordered(words, boxes)
         nb = norm_boxes(boxes, W, H)
         im = image.convert("RGB").resize((224, 224))          # same view as in training
         tags, conf, _ = predict(self.model, self.processor, im, words, nb, self.device)
-        return decode(words, nb, tags, locale, conf), tags, conf
+        return decode(words, nb, tags, locale, conf), {"words": words, "boxes": boxes, "tags": tags, "conf": conf}
 
 class BiLSTMExtractor:
     name = "bilstm_crf"
@@ -29,8 +36,9 @@ class BiLSTMExtractor:
         self.model, self.vocab = bilstm.load()
     def extract(self, image, words, boxes, W, H, locale):
         from p2l import bilstm
+        words, boxes = _ordered(words, boxes)
         tags, conf = bilstm.predict(self.model, self.vocab, words, boxes, W, H)
-        return decode(words, boxes, tags, locale, conf), tags, conf
+        return decode(words, boxes, tags, locale, conf), {"words": words, "boxes": boxes, "tags": tags, "conf": conf}
 
 def run(extractor, docs, ocr):
     """Predict every doc from its OCR result. Adds _seconds (model + decode time) to each prediction."""
@@ -38,7 +46,7 @@ def run(extractor, docs, ocr):
     for d in tqdm(docs, desc=extractor.name):
         o = ocr[d["id"]]; img = Image.open(PROC / d["image"])
         t0 = time.perf_counter()
-        fields, _, _ = extractor.extract(img, o["words"], o["boxes"], d["width"], d["height"], d["locale"])
+        fields, _ = extractor.extract(img, o["words"], o["boxes"], d["width"], d["height"], d["locale"])
         fields["_seconds"] = time.perf_counter() - t0
         preds[d["id"]] = fields
     return preds
