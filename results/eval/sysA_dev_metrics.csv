@@ -1,0 +1,13 @@
+,cord,sroie,all
+docs,100.0,100.0,200.0
+doc_accuracy,0.15,0.22,0.185
+subtotal,0.208955223880597,,0.208955223880597
+total_tax,0.62,,0.62
+discount,0.97,,0.97
+other_charges,0.88,,0.88
+total,0.24489795918367346,0.62,0.43434343434343436
+li_precision,0.0,,0.0
+li_recall,0.0,,0.0
+li_f1,0.0,,0.0
+vendor_name,,0.38,0.38
+invoice_date,,0.72,0.72
