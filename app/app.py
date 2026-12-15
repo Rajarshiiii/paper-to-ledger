@@ -395,7 +395,7 @@ def c8_demo():
     c1, c2 = st.columns(2)
     locale = c1.selectbox("Bill from", ["IN", "MY", "ID"], format_func={"IN": "India (₹)", "MY": "Malaysia (RM)", "ID": "Indonesia (Rp)"}.get)
     dial = c2.slider("Confidence dial", 0.80, 1.0, DIAL5, 0.005, format="%.3f")
-    kind = st.radio("Required before posting", ["Supplier, date and total", "Subtotal, tax and total (itemised receipt without printed supplier or date)"], horizontal=True)
+    kind = st.radio("Document type (sets which fields must be present before posting)", ["Supplier bill: supplier, date and total required", "Itemised till receipt: subtotal, tax and total required"], horizontal=True)
     profile = "live" if kind.startswith("Supplier") else "cord"
     f = st.file_uploader("Photograph a bill (on a phone this opens the camera)", type=["jpg", "jpeg", "png", "heic", "heif", "webp"])
     if f is None: return
