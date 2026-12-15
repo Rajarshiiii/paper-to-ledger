@@ -395,13 +395,15 @@ def c8_demo():
     c1, c2 = st.columns(2)
     locale = c1.selectbox("Bill from", ["IN", "MY", "ID"], format_func={"IN": "India (₹)", "MY": "Malaysia (RM)", "ID": "Indonesia (Rp)"}.get)
     dial = c2.slider("Confidence dial", 0.80, 1.0, DIAL5, 0.005, format="%.3f")
+    kind = st.radio("Required before posting", ["Supplier, date and total", "Subtotal, tax and total (itemised receipt without printed supplier or date)"], horizontal=True)
+    profile = "live" if kind.startswith("Supplier") else "cord"
     f = st.file_uploader("Photograph a bill (on a phone this opens the camera)", type=["jpg", "jpeg", "png", "heic", "heif", "webp"])
     if f is None: return
-    key = f"{f.name}-{f.size}-{locale}"
+    key = f"{f.name}-{f.size}-{locale}-{profile}"
     if st.session_state.get("last_key") != key:
         from PIL import Image, ImageOps
         pipe = get_pipe(); img = ImageOps.exif_transpose(Image.open(f)).convert("RGB"); img.thumbnail((2000, 2000))
-        with st.spinner("Reading the bill…"): res = pipe.run(img, locale=locale, dial=dial)
+        with st.spinner("Reading the bill…"): res = pipe.run(img, locale=locale, dial=dial, profile=profile)
         st.session_state["last_key"], st.session_state["res"] = key, res; log_scan(res)
     res = st.session_state["res"]
     from p2l.gate import decide
