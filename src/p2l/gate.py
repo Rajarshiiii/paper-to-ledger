@@ -19,7 +19,7 @@ def decide(sig, dial):
     if not sig["mandatory"]: reasons.append("missing mandatory field")
     if not sig["reconciles"]: reasons.append("total does not reconcile")
     if not sig["agree"]: reasons.append("models disagree")
-    if sig["confidence"] < dial: reasons.append(f"low confidence ({sig['confidence']:.2f} < {dial:.2f})")
+    if sig["confidence"] < dial: reasons.append(f"low confidence ({sig['confidence']:.3f} < {dial:.3f})")
     return ("POST" if not reasons else "REVIEW"), reasons
 
 def sweep(sigs, correct, grid):
